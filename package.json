@@ -1,0 +1,21 @@
+{
+  "name": "vmogsu-archive",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Public TikTok video URL archive and IST upload-date finder for @vmogsurmom (Humble mogger).",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}
