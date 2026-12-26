@@ -40,8 +40,8 @@ decoder remains an undocumented heuristic and can mark dates unverified.
 The scan endpoint allows one request per client IP in each one-hour UTC window.
 It uses Upstash Redis when configured; otherwise it uses the atomic
 `consume_wayback_scan_rate_limit` PostgreSQL function installed by the SQL
-script. PostgreSQL stores only an MD5 digest of the client identifier, not the
-raw IP address. The in-memory limiter remains a fallback only when a shared
+script. PostgreSQL stores only a keyed digest of the client identifier using a
+private database-held pepper, not the raw IP address. The in-memory limiter remains a fallback only when a shared
 backend is unavailable, and is not global across Vercel instances.
 
 ## Rate limits and availability
