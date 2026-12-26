@@ -2,7 +2,7 @@ import { parseWaybackCdxRows, buildWaybackCdxUrl } from "./waybackDiscovery.js";
 import { isDatabaseConfigured } from "./db.js";
 
 function config() {
-  const url = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const url = (process.env.SUPABASE_URL || "").replace(/\\/+$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   if (!url || !key) throw new Error("Database is not configured.");
   return { url, key };
@@ -79,35 +79,49 @@ export const waybackRepository = {
 export async function scanWaybackCreator(username, options = {}) {
   if (!isDatabaseConfigured()) throw new Error("Database is not configured.");
   const fetchFn = options.fetchFn || fetch;
+  const timeoutMs = Number.isFinite(options.timeoutMs)
+    ? Math.max(1, options.timeoutMs)
+    : 12_000;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   let response;
+  let responseText;
+
   try {
     response = await fetchFn(buildWaybackCdxUrl(username), {
       headers: { Accept: "application/json", "User-Agent": "VMOGSU-Archive/1.1 (public CDX index lookup)" },
       signal: controller.signal,
       cache: "no-store",
     });
+
+    if (response.status === 429) {
+      const err = new Error("Internet Archive CDX rate limit (HTTP 429). Stop scanning and respect the Retry-After header.");
+      err.status = 429;
+      err.retryAfter = response.headers?.get?.("retry-after") || null;
+      throw err;
+    }
+    if (!response.ok) {
+      const err = new Error(`Internet Archive CDX returned HTTP ${response.status}. No retry was attempted.`);
+      err.status = 502;
+      throw err;
+    }
+
+    // Keep the timeout active until the complete response body has been read.
+    responseText = await response.text();
+  } catch (error) {
+    if (controller.signal.aborted || error?.name === "AbortError") {
+      const timeoutError = new Error("Internet Archive CDX request timed out. No retry was attempted.");
+      timeoutError.status = 504;
+      throw timeoutError;
+    }
+    throw error;
   } finally {
     clearTimeout(timeout);
   }
 
-  if (response.status === 429) {
-    const err = new Error("Internet Archive CDX rate limit (HTTP 429). Stop scanning and respect the Retry-After header.");
-    err.status = 429;
-    err.retryAfter = response.headers.get("retry-after");
-    throw err;
-  }
-  if (!response.ok) {
-    const err = new Error(`Internet Archive CDX returned HTTP ${response.status}. No retry was attempted.`);
-    err.status = 502;
-    throw err;
-  }
-
-  const text = await response.text();
   let payload;
   try {
-    payload = JSON.parse(text);
+    payload = JSON.parse(responseText);
   } catch {
     const err = new Error("Wayback CDX returned a non-JSON response. No retry was attempted.");
     err.status = 502;
