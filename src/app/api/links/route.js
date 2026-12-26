@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "next/server.js";
 import { submitLinksBatch } from "../../../lib/archiveService.js";
 import { verifyAdminRequest, verifyReadRequest } from "../../../lib/auth.js";
 import { DEFAULT_CREATOR } from "../../../lib/constants.js";
