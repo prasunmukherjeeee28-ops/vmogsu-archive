@@ -35,7 +35,7 @@ revoke all on table public.wayback_discovery_candidates from anon, authenticated
 grant all on table public.wayback_discovery_candidates to service_role;
 
 -- Shared, database-backed hourly limit for Vercel serverless instances.
--- Only the hash of the client identifier is stored; raw IP addresses are not.
+-- Only a keyed digest is stored; raw client IP addresses are not persisted.
 
 create table if not exists public.wayback_scan_rate_limits (
   identifier_hash text not null check (identifier_hash ~ '^[a-f0-9]{32}$'),
@@ -48,6 +48,18 @@ alter table public.wayback_scan_rate_limits enable row level security;
 revoke all on table public.wayback_scan_rate_limits from public, anon, authenticated;
 grant all on table public.wayback_scan_rate_limits to service_role;
 
+-- The pepper is private to the database owner and is not exposed through PostgREST.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+create table if not exists private.wayback_scan_rate_limit_secret (
+  singleton boolean primary key default true check (singleton is true),
+  pepper uuid not null default gen_random_uuid()
+);
+insert into private.wayback_scan_rate_limit_secret (singleton)
+values (true)
+on conflict (singleton) do nothing;
+revoke all on table private.wayback_scan_rate_limit_secret from public, anon, authenticated, service_role;
+
 create or replace function public.consume_wayback_scan_rate_limit(
   p_identifier text,
   p_max integer default 1,
@@ -56,11 +68,12 @@ create or replace function public.consume_wayback_scan_rate_limit(
 returns table (allowed boolean, retry_after_seconds integer)
 language plpgsql
 security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog, public, private
 as $function$
 declare
   v_bucket_start timestamptz;
   v_identifier_hash text;
+  v_pepper uuid;
   v_request_count integer;
   v_retry_after integer;
 begin
@@ -71,10 +84,18 @@ begin
     raise exception 'Invalid rate-limit configuration.';
   end if;
 
+  select pepper into v_pepper
+  from private.wayback_scan_rate_limit_secret
+  where singleton = true;
+  if v_pepper is null then
+    raise exception 'Rate-limit secret is not configured.';
+  end if;
+
   v_bucket_start := to_timestamp(
     floor(extract(epoch from clock_timestamp()) / p_window_seconds) * p_window_seconds
   );
-  v_identifier_hash := md5(p_identifier);
+  -- A private database-held pepper prevents offline guessing of client identifiers.
+  v_identifier_hash := md5(p_identifier || ':' || v_pepper::text);
 
   insert into public.wayback_scan_rate_limits as limits
     (identifier_hash, bucket_start, request_count)
