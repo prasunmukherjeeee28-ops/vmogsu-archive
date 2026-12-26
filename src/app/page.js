@@ -476,12 +476,12 @@ export default function HomePage() {
           initialSharedText={sharedText}
           adminKey={adminKey}
           onRequireAdminKey={(actionFn) => {
-            setPendingAction(actionFn);
+            setPendingAction(() => actionFn);
             setAdminModalOpen(true);
           }}
           onInvalidAdminKey={(actionFn) => {
             clearAdminKey();
-            setPendingAction(actionFn);
+            setPendingAction(() => actionFn);
             setAdminModalOpen(true);
           }}
           onToast={showToast}
@@ -496,12 +496,12 @@ export default function HomePage() {
           activeCreator={activeCreator}
           adminKey={adminKey}
           onRequireAdminKey={(actionFn) => {
-            setPendingAction(actionFn);
+            setPendingAction(() => actionFn);
             setAdminModalOpen(true);
           }}
           onInvalidAdminKey={(actionFn) => {
             clearAdminKey();
-            setPendingAction(actionFn);
+            setPendingAction(() => actionFn);
             setAdminModalOpen(true);
           }}
           onToast={showToast}
