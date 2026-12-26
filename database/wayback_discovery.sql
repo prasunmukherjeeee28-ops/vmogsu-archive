@@ -33,3 +33,75 @@ create index if not exists idx_wayback_candidates_imported_link_id
 alter table public.wayback_discovery_candidates enable row level security;
 revoke all on table public.wayback_discovery_candidates from anon, authenticated;
 grant all on table public.wayback_discovery_candidates to service_role;
+
+-- Shared, database-backed hourly limit for Vercel serverless instances.
+-- Only the hash of the client identifier is stored; raw IP addresses are not.
+
+create table if not exists public.wayback_scan_rate_limits (
+  identifier_hash text not null check (identifier_hash ~ '^[a-f0-9]{32}$'),
+  bucket_start timestamptz not null,
+  request_count integer not null default 0 check (request_count >= 0),
+  primary key (identifier_hash, bucket_start)
+);
+
+alter table public.wayback_scan_rate_limits enable row level security;
+revoke all on table public.wayback_scan_rate_limits from public, anon, authenticated;
+grant all on table public.wayback_scan_rate_limits to service_role;
+
+create or replace function public.consume_wayback_scan_rate_limit(
+  p_identifier text,
+  p_max integer default 1,
+  p_window_seconds integer default 3600
+)
+returns table (allowed boolean, retry_after_seconds integer)
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_bucket_start timestamptz;
+  v_identifier_hash text;
+  v_request_count integer;
+  v_retry_after integer;
+begin
+  if p_identifier is null or length(p_identifier) = 0 or length(p_identifier) > 512 then
+    raise exception 'Invalid rate-limit identifier.';
+  end if;
+  if p_max < 1 or p_max > 1000 or p_window_seconds < 1 or p_window_seconds > 86400 then
+    raise exception 'Invalid rate-limit configuration.';
+  end if;
+
+  v_bucket_start := to_timestamp(
+    floor(extract(epoch from clock_timestamp()) / p_window_seconds) * p_window_seconds
+  );
+  v_identifier_hash := md5(p_identifier);
+
+  insert into public.wayback_scan_rate_limits as limits
+    (identifier_hash, bucket_start, request_count)
+  values
+    (v_identifier_hash, v_bucket_start, 1)
+  on conflict (identifier_hash, bucket_start)
+  do update set request_count = limits.request_count + 1
+  returning request_count into v_request_count;
+
+  delete from public.wayback_scan_rate_limits
+  where bucket_start < clock_timestamp() - interval '48 hours';
+
+  v_retry_after := greatest(
+    1,
+    ceil(extract(epoch from (
+      v_bucket_start + make_interval(secs => p_window_seconds) - clock_timestamp()
+    )))::integer
+  );
+
+  return query
+  select
+    v_request_count <= p_max,
+    case when v_request_count <= p_max then 0 else v_retry_after end;
+end;
+$function$;
+
+revoke all on function public.consume_wayback_scan_rate_limit(text, integer, integer)
+  from public, anon, authenticated;
+grant execute on function public.consume_wayback_scan_rate_limit(text, integer, integer)
+  to service_role;
