@@ -27,6 +27,9 @@ create index if not exists idx_wayback_candidates_creator_status_capture
   on public.wayback_discovery_candidates
   (creator_username, review_status, capture_timestamp desc);
 
+create index if not exists idx_wayback_candidates_imported_link_id
+  on public.wayback_discovery_candidates (imported_link_id);
+
 alter table public.wayback_discovery_candidates enable row level security;
 revoke all on table public.wayback_discovery_candidates from anon, authenticated;
 grant all on table public.wayback_discovery_candidates to service_role;
