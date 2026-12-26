@@ -124,7 +124,7 @@ export default function WaybackDiscoveryPanel({
         </div>
       </div>
       <p className="section-desc">
-        One scan per hour. A capture date is when the page was saved, not the TikTok upload date. No replay pages or video files are fetched.
+        Rate-limited to avoid repeated CDX requests. A capture date is when the page was saved, not the TikTok upload date. No replay pages or video files are fetched.
       </p>
       {!adminKey && <div className="banner banner-warn">Unlock Admin to scan and review candidates.</div>}
       {adminKey && items.length === 0 && <div className="empty-state">{loading ? "Loading candidates..." : "No pending candidates. Run a scan to check the public index."}</div>}
