@@ -201,9 +201,15 @@ export default function AddLinksPanel({
 
           {lastOutcome.results.map((r, idx) => (
             <div className="submission-item" key={`${r.input}-${idx}`}>
-              <span style={{ color: "#cbd5e1", maxWidth: "70%" }}>
-                {r.record?.resolved_url || r.input}
-              </span>
+              <a
+                href={r.record?.resolved_url || r.record?.canonical_url || r.canonical_url || r.input}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="result-url"
+                style={{ maxWidth: "70%", overflowWrap: "anywhere" }}
+              >
+                {r.record?.resolved_url || r.record?.canonical_url || r.canonical_url || r.input}
+              </a>
               <span
                 className={
                   r.status === "added"
