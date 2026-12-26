@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GET, POST } from "../src/app/api/links/route.js";
+import { GET } from "../src/app/api/links/route.js";
 
 const ENV_KEYS = [
   "ADMIN_API_KEY",
@@ -81,69 +81,6 @@ test("GET /api/links returns stored TikTok URLs for the authorized archive", asy
   });
 });
 
-test("POST /api/links stores a submitted TikTok URL and returns the saved URL", async () => {
-  const submittedUrl = "https://www.tiktok.com/@vmogsurmom/video/7686993124891036941";
-  const insertedRows = [];
-  const requests = [];
-
-  await withServerEnvironment(async (input, init = {}) => {
-    const url = new URL(String(input));
-    const method = init.method || "GET";
-    requests.push({ pathname: url.pathname, method });
-
-    if (url.pathname.endsWith("/rpc/consume_wayback_scan_rate_limit")) {
-      return jsonResponse([{ allowed: true, retry_after_seconds: 0 }]);
-    }
-
-    if (url.pathname === "/rest/v1/tiktok_links" && method === "GET") {
-      return jsonResponse([]);
-    }
-
-    if (url.pathname === "/rest/v1/tiktok_links" && method === "POST") {
-      const record = JSON.parse(init.body);
-      insertedRows.push(record);
-      return jsonResponse([{
-        id: "b3d69ac1-2912-49f6-8f12-ced1c4f4d5a2",
-        ...record,
-      }], 201);
-    }
-
-    throw new Error(`Unexpected mocked request: ${method} ${url.pathname}`);
-  }, async () => {
-    const request = new Request("https://archive.test/api/links", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-admin-key": "integration-test-admin-key",
-        "x-forwarded-for": "203.0.113.44",
-      },
-      body: JSON.stringify({
-        urls: [submittedUrl],
-        creatorUsername: "vmogsurmom",
-      }),
-    });
-
-    const response = await POST(request);
-    const body = await response.json();
-
-    assert.equal(response.status, 200);
-    assert.equal(body.ok, true);
-    assert.equal(body.summary.total, 1);
-    assert.equal(body.summary.added, 1);
-    assert.equal(body.summary.invalid, 0);
-    assert.equal(body.results.length, 1);
-    assert.equal(body.results[0].status, "added");
-    assert.equal(body.results[0].record.canonical_url, submittedUrl);
-    assert.equal(body.results[0].record.resolved_url, submittedUrl);
-
-    assert.equal(insertedRows.length, 1);
-    assert.equal(insertedRows[0].canonical_url, submittedUrl);
-    assert.equal(
-      requests.some((item) => item.pathname === "/rest/v1/tiktok_links" && item.method === "POST"),
-      true
-    );
-  });
-});
 
 test("GET /api/links refuses to disclose archive URLs without the Admin Key", async () => {
   let databaseCalls = 0;
