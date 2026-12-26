@@ -5,6 +5,12 @@ creator's standard TikTok video URL pattern. It does **not** scrape TikTok,
 open archived replay pages, download media, or bypass sign-in, paywalls, or
 anti-bot restrictions.
 
+## Preview and production access
+
+For a private archive, set `REQUIRE_ADMIN_FOR_READ=true` in both the
+Production and Preview environments. This keeps dashboard and creator read
+endpoints protected on preview deployments as well as the live site.
+
 ## One-time Supabase setup
 
 1. Open the Supabase project used by VMOGSU ARCHIVE.
