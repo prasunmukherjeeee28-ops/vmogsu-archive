@@ -35,6 +35,15 @@ The capture timestamp is when the Internet Archive captured the page. It is
 not the TikTok publication date. The archive's existing video-ID timestamp
 decoder remains an undocumented heuristic and can mark dates unverified.
 
+## Shared scan rate limit
+
+The scan endpoint allows one request per client IP in each one-hour UTC window.
+It uses Upstash Redis when configured; otherwise it uses the atomic
+`consume_wayback_scan_rate_limit` PostgreSQL function installed by the SQL
+script. PostgreSQL stores only an MD5 digest of the client identifier, not the
+raw IP address. The in-memory limiter remains a fallback only when a shared
+backend is unavailable, and is not global across Vercel instances.
+
 ## Rate limits and availability
 
 The application limits CDX scans to one per IP per hour (using Upstash Redis
