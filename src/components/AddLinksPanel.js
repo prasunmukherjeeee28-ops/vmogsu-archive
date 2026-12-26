@@ -65,7 +65,7 @@ export default function AddLinksPanel({
       const data = await res.json();
 
       if (res.status === 401) {
-        onInvalidAdminKey(() => (newKey) => submitWithKey(newKey));
+        onInvalidAdminKey((newKey) => submitWithKey(newKey));
         onToast("Invalid admin key — please re-enter.");
         return;
       }
@@ -100,7 +100,7 @@ export default function AddLinksPanel({
     e.preventDefault();
     if (!text.trim() || submitting) return;
     if (!adminKey) {
-      onRequireAdminKey(() => (newKey) => submitWithKey(newKey));
+      onRequireAdminKey((newKey) => submitWithKey(newKey));
       return;
     }
     submitWithKey(adminKey);
