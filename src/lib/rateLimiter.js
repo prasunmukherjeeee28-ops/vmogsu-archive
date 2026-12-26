@@ -2,13 +2,13 @@ const DEFAULT_MAX = Number(process.env.RATE_LIMIT_MAX_REQUESTS) || 20;
 const DEFAULT_WINDOW_MS = Number(process.env.RATE_LIMIT_WINDOW_MS) || 60_000;
 
 function getRedisConfig(options = {}) {
-  const url = (options.redisUrl ?? process.env.UPSTASH_REDIS_REST_URL ?? "").replace(/\\/+$/, "");
+  const url = (options.redisUrl ?? process.env.UPSTASH_REDIS_REST_URL ?? "").replace(/\/+$/, "");
   const token = options.redisToken ?? process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
   return url && token ? { url, token } : null;
 }
 
 function getSupabaseConfig(options = {}) {
-  const url = (options.supabaseUrl ?? process.env.SUPABASE_URL ?? "").replace(/\\/+$/, "");
+  const url = (options.supabaseUrl ?? process.env.SUPABASE_URL ?? "").replace(/\/+$/, "");
   const serviceKey = options.supabaseServiceRoleKey ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
   return url && serviceKey ? { url, serviceKey } : null;
 }
