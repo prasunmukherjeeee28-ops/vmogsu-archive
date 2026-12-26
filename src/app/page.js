@@ -9,6 +9,7 @@ import DateSearchPanel from "../components/DateSearchPanel.js";
 import Header from "../components/Header.js";
 import ResultsList from "../components/ResultsList.js";
 import Toast from "../components/Toast.js";
+import WaybackDiscoveryPanel from "../components/WaybackDiscoveryPanel.js";
 import { DEFAULT_CREATOR } from "../lib/constants.js";
 import { getCurrentMonthIst, getTodayIst } from "../lib/istDate.js";
 
@@ -488,6 +489,24 @@ export default function HomePage() {
             if (data.summary?.added > 0) {
               await Promise.all([loadDashboard(), runSearch()]);
             }
+          }}
+        />
+
+        <WaybackDiscoveryPanel
+          activeCreator={activeCreator}
+          adminKey={adminKey}
+          onRequireAdminKey={(actionFn) => {
+            setPendingAction(actionFn);
+            setAdminModalOpen(true);
+          }}
+          onInvalidAdminKey={(actionFn) => {
+            clearAdminKey();
+            setPendingAction(actionFn);
+            setAdminModalOpen(true);
+          }}
+          onToast={showToast}
+          onImported={async () => {
+            await Promise.all([loadDashboard(), runSearch()]);
           }}
         />
 
