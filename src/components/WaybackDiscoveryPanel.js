@@ -15,7 +15,7 @@ export default function WaybackDiscoveryPanel({
   const [scanning, setScanning] = useState(false);
   const [busyId, setBusyId] = useState("");
 
-  const load = useCallback(async (key = adminKey) => {
+  const load = useCallback(async (key = adminKey, showFeedback = false) => {
     if (!key) return;
     setLoading(true);
     try {
@@ -25,11 +25,17 @@ export default function WaybackDiscoveryPanel({
       });
       const data = await res.json();
       if (res.status === 401) {
-        onInvalidAdminKey((newKey) => load(newKey));
+        onInvalidAdminKey((newKey) => load(newKey, showFeedback));
         return;
       }
       if (!res.ok || !data.ok) throw new Error(data.error || "Could not load review queue.");
-      setItems(data.candidates || []);
+      const candidates = data.candidates || [];
+      setItems(candidates);
+      if (showFeedback) {
+        onToast(candidates.length
+          ? `Queue refreshed: ${candidates.length} pending candidate(s).`
+          : "Queue refreshed. No pending candidates.");
+      }
     } catch (error) {
       onToast(error.message || "Could not load Wayback review queue.");
     } finally {
@@ -115,7 +121,7 @@ export default function WaybackDiscoveryPanel({
           </p>
         </div>
         <div className="btn-row">
-          <button type="button" className="btn btn-ghost btn-sm" disabled={!adminKey || loading} onClick={() => load()}>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={!adminKey || loading} onClick={() => load(adminKey, true)}>
             {loading ? "Loading..." : "Refresh queue"}
           </button>
           <button type="button" className="btn btn-primary btn-sm" disabled={!adminKey || scanning} onClick={() => scan(adminKey)}>
