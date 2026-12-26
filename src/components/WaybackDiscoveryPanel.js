@@ -39,7 +39,7 @@ export default function WaybackDiscoveryPanel({
 
   useEffect(() => {
     if (adminKey) load(adminKey);
-  }, [adminKey, activeCreator, load]);
+  }, [adminKey, activeCreator]); // load is stable for the same rendered inputs.
 
   async function scan(key) {
     setScanning(true);
