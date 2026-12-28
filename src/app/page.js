@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import AddLinksPanel from "../components/AddLinksPanel.js";
 import AdminAuthModal from "../components/AdminAuthModal.js";
 import CreatorManager from "../components/CreatorManager.js";
 import DashboardStats from "../components/DashboardStats.js";
@@ -9,6 +8,7 @@ import DateSearchPanel from "../components/DateSearchPanel.js";
 import Header from "../components/Header.js";
 import ResultsList from "../components/ResultsList.js";
 import Toast from "../components/Toast.js";
+import WaybackDiscoveryPanel from "../components/WaybackDiscoveryPanel.js";
 import { DEFAULT_CREATOR } from "../lib/constants.js";
 import { getCurrentMonthIst, getTodayIst } from "../lib/istDate.js";
 
@@ -53,8 +53,6 @@ export default function HomePage() {
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
 
-  // Share target & toast
-  const [sharedText, setSharedText] = useState("");
   const [toast, setToast] = useState("");
 
   const showToast = useCallback((msg) => {
@@ -76,12 +74,6 @@ export default function HomePage() {
     const saved = window.sessionStorage.getItem(SESSION_KEY_NAME);
     if (saved) setAdminKey(saved);
 
-    const params = new URLSearchParams(window.location.search);
-    const shared = params.get("shared");
-    if (shared) {
-      setSharedText(shared);
-      window.history.replaceState({}, "", "/");
-    }
   }, []);
 
   const buildSearchQuery = useCallback(
@@ -469,25 +461,21 @@ export default function HomePage() {
           onCopy={handleCopy}
         />
 
-        <AddLinksPanel
+        <WaybackDiscoveryPanel
           activeCreator={activeCreator}
-          creators={creators}
-          initialSharedText={sharedText}
           adminKey={adminKey}
           onRequireAdminKey={(actionFn) => {
-            setPendingAction(actionFn);
+            setPendingAction(() => actionFn);
             setAdminModalOpen(true);
           }}
           onInvalidAdminKey={(actionFn) => {
             clearAdminKey();
-            setPendingAction(actionFn);
+            setPendingAction(() => actionFn);
             setAdminModalOpen(true);
           }}
           onToast={showToast}
-          onSubmitted={async (data) => {
-            if (data.summary?.added > 0) {
-              await Promise.all([loadDashboard(), runSearch()]);
-            }
+          onImported={async () => {
+            await Promise.all([loadDashboard(), runSearch()]);
           }}
         />
 
@@ -543,9 +531,7 @@ export default function HomePage() {
       </div>
 
       <footer className="footer-note">
-        VMOGSU ARCHIVE stores only publicly accessible TikTok video URLs and metadata — no video
-        files are downloaded, hosted, or streamed. This archive contains only links that have been
-        submitted and collected; it does not claim to contain every video posted by a creator.
+        VMOGSU ARCHIVE searches public indexes and archives for creator videos by their original posting date. Results depend on what sources have indexed or preserved; unavailable or deleted videos may not be recoverable.
         Snowflake timestamp decoding (<code>BigInt(videoId) &gt;&gt; 32n</code>) is an undocumented
         heuristic, not an official TikTok guarantee.
       </footer>

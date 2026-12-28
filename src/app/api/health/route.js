@@ -3,7 +3,7 @@ import { isReadProtectionEnabled } from "../../../lib/auth.js";
 import { DEFAULT_CREATOR, TIMEZONE_IST } from "../../../lib/constants.js";
 import { isDatabaseConfigured } from "../../../lib/db.js";
 import { getTodayIst } from "../../../lib/istDate.js";
-import { isSharedRateLimitConfigured } from "../../../lib/rateLimiter.js";
+import { getRateLimitBackend } from "../../../lib/rateLimiter.js";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export async function GET() {
       process.env.ADMIN_API_KEY && process.env.ADMIN_API_KEY.trim().length >= 8
     ),
     readProtectionEnabled: isReadProtectionEnabled(),
-    rateLimitBackend: isSharedRateLimitConfigured() ? "upstash-redis" : "memory-fallback",
+    rateLimitBackend: getRateLimitBackend(),
     defaultCreator: DEFAULT_CREATOR.username,
     timezone: TIMEZONE_IST,
     todayIst: getTodayIst(),

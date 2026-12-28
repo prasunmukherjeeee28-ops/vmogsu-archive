@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import { submitLinksBatch } from "../../../lib/archiveService.js";
+import { NextResponse } from "next/server.js";
 import { verifyAdminRequest, verifyReadRequest } from "../../../lib/auth.js";
 import { DEFAULT_CREATOR } from "../../../lib/constants.js";
 import { isDatabaseConfigured, supabaseRepository } from "../../../lib/db.js";
@@ -8,7 +7,6 @@ import {
   getIstMonthBoundsUtc,
   getIstRangeBoundsUtc,
 } from "../../../lib/istDate.js";
-import { checkSharedRateLimit, getClientIp } from "../../../lib/rateLimiter.js";
 import { normalizeUsername } from "../../../lib/urlValidator.js";
 
 export const dynamic = "force-dynamic";
@@ -108,77 +106,6 @@ export async function GET(request) {
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : "Query failed." },
-      { status: 500 }
-    );
-  }
-}
-
-export async function POST(request) {
-  // Require ADMIN_API_KEY for link submissions to prevent unauthorized archive pollution
-  // and SSRF resolver abuse.
-  const auth = verifyAdminRequest(request);
-  if (!auth.authorized) {
-    return NextResponse.json(
-      { ok: false, error: auth.error },
-      { status: auth.configured ? 401 : 503 }
-    );
-  }
-
-  const clientIp = getClientIp(request);
-  const rate = await checkSharedRateLimit(clientIp);
-  if (!rate.allowed) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: `Rate limit exceeded. Try again in ${rate.retryAfterSeconds}s.`,
-      },
-      {
-        status: 429,
-        headers: {
-          "Retry-After": String(rate.retryAfterSeconds),
-          "X-RateLimit-Limit": String(rate.limit),
-          "X-RateLimit-Remaining": "0",
-          "X-RateLimit-Backend": rate.backend,
-        },
-      }
-    );
-  }
-
-  if (!isDatabaseConfigured()) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "Database not configured. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.",
-      },
-      { status: 503 }
-    );
-  }
-
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ ok: false, error: "Invalid JSON payload." }, { status: 400 });
-  }
-
-  try {
-    const outcome = await submitLinksBatch({
-      text: body.text,
-      urls: body.urls,
-      creatorUsername: body.creatorUsername || DEFAULT_CREATOR.username,
-      repo: supabaseRepository,
-    });
-    return NextResponse.json(outcome, {
-      status: outcome.ok ? 200 : 400,
-      headers: {
-        "X-RateLimit-Limit": String(rate.limit),
-        "X-RateLimit-Remaining": String(rate.remaining),
-        "X-RateLimit-Backend": rate.backend,
-      },
-    });
-  } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Failed to save links." },
       { status: 500 }
     );
   }

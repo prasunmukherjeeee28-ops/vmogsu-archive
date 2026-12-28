@@ -1,7 +1,7 @@
 {
   "name": "VMOGSU ARCHIVE",
   "short_name": "VMOGSU",
-  "description": "Collect publicly accessible TikTok video URLs and search them by IST upload date for @vmogsurmom (Humble mogger).",
+  "description": "Find creator videos by exact original posting date using public indexes and archives.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -28,14 +28,5 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ],
-  "share_target": {
-    "action": "/share-target",
-    "method": "GET",
-    "params": {
-      "title": "title",
-      "text": "text",
-      "url": "url"
-    }
-  }
+  ]
 }
